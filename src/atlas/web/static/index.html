@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATLAS — 文献追踪</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="header">
+        <h1 class="logo">📚 ATLAS</h1>
+        <span class="subtitle">文献追踪与知识库</span>
+    </header>
+
+    <main class="main">
+        <!-- Search Section -->
+        <section class="search-section">
+            <div class="search-box">
+                <input
+                    type="text"
+                    id="search-input"
+                    class="search-input"
+                    placeholder="输入研究关键词，例如：transformer attention mechanism..."
+                    autocomplete="off"
+                >
+                <button id="search-btn" class="btn btn-primary">🔍 搜索</button>
+            </div>
+            <div id="suggestions" class="suggestions hidden">
+                <span class="suggestions-label">💡 联想关键词：</span>
+                <div id="keyword-tags" class="keyword-tags"></div>
+            </div>
+            <div class="search-options">
+                <label class="option-toggle">
+                    <input type="checkbox" id="expand-toggle" checked>
+                    启用 LLM 关键词扩展
+                </label>
+                <div class="source-filters">
+                    <span class="filter-label">数据源：</span>
+                    <label class="source-chip">
+                        <input type="checkbox" value="arxiv" checked> arXiv
+                    </label>
+                    <label class="source-chip">
+                        <input type="checkbox" value="semantic_scholar" checked> Semantic Scholar
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- Status Bar -->
+        <div id="status-bar" class="status-bar hidden">
+            <span id="status-text"></span>
+            <div id="spinner" class="spinner hidden"></div>
+        </div>
+
+        <!-- Results Section -->
+        <section id="results-section" class="results-section hidden">
+            <div class="results-header">
+                <h2>检索结果 <span id="result-count" class="badge"></span></h2>
+                <div class="results-actions">
+                    <select id="sort-select" class="sort-select">
+                        <option value="citation_count">按引用量排序</option>
+                        <option value="year">按年份排序</option>
+                        <option value="source">按来源排序</option>
+                    </select>
+                </div>
+            </div>
+            <div id="results-list" class="results-list"></div>
+            <div id="load-more" class="load-more hidden">
+                <button class="btn btn-outline" onclick="loadMore()">加载更多</button>
+            </div>
+        </section>
+
+        <!-- Empty State -->
+        <section id="empty-state" class="empty-state">
+            <div class="empty-icon">🔬</div>
+            <h2>开始你的文献探索之旅</h2>
+            <p>输入关键词搜索学术论文，构建你的知识库</p>
+        </section>
+    </main>
+
+    <!-- Paper Detail Modal -->
+    <div id="paper-modal" class="modal hidden">
+        <div class="modal-backdrop" onclick="closeModal()"></div>
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Knowledge Base Sidebar Toggle -->
+    <div id="kb-toggle" class="kb-toggle">
+        <button onclick="toggleKnowledgeBase()" title="知识库">📖</button>
+    </div>
+
+    <!-- Knowledge Base Panel -->
+    <aside id="kb-panel" class="kb-panel hidden">
+        <div class="kb-header">
+            <h3>📖 知识库</h3>
+            <button onclick="toggleKnowledgeBase()" class="kb-close">✕</button>
+        </div>
+        <div class="kb-stats">
+            <span id="kb-count">已索引：0 篇</span>
+        </div>
+        <div class="kb-search">
+            <input
+                type="text"
+                id="kb-search-input"
+                class="kb-search-input"
+                placeholder="搜索已下载的论文全文..."
+            >
+            <button id="kb-search-btn" class="btn btn-small btn-primary">搜索</button>
+        </div>
+        <div id="kb-results" class="kb-results"></div>
+    </aside>
+
+    <script src="/app.js"></script>
+</body>
+</html>
