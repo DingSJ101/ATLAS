@@ -130,7 +130,40 @@ def init_db() -> None:
         conn.execute(text(
             "INSERT OR IGNORE INTO schema_version (version) VALUES (1)"
         ))
+        conn.execute(text(
+            "INSERT OR IGNORE INTO schema_version (version) VALUES (2)"
+        ))
         conn.commit()
+
+    # ── Schema migrations for v2 ──────────────────────────────────
+    # SQLite does not support ADD COLUMN IF NOT EXISTS, so we catch
+    # "duplicate column" errors for backward-compatible upgrades.
+    _run_migrations(engine)
+
+
+def _run_migrations(engine) -> None:
+    """Apply additive schema migrations for existing databases."""
+    from sqlmodel import text
+
+    migrations = [
+        # v2: Paper model extensions
+        "ALTER TABLE papers ADD COLUMN alternative_pdf_urls TEXT DEFAULT '[]'",
+        "ALTER TABLE papers ADD COLUMN metadata_sources TEXT DEFAULT '[]'",
+    ]
+
+    with engine.connect() as conn:
+        for sql in migrations:
+            try:
+                conn.execute(text(sql))
+                conn.commit()
+                logger.info("Migration applied: %s", sql[:60])
+            except Exception as exc:
+                # "duplicate column" → already migrated, ignore
+                err_msg = str(exc).lower()
+                if "duplicate column" in err_msg or "already exists" in err_msg:
+                    logger.debug("Migration skipped (already applied): %s", sql[:60])
+                else:
+                    logger.warning("Migration failed: %s — %s", sql[:60], exc)
 
 
 @contextmanager

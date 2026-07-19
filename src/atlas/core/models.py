@@ -28,6 +28,8 @@ class Paper(SQLModel, table=True):
     venue: str | None = Field(default=None, max_length=512)
     pdf_path: str | None = Field(default=None, max_length=1024)
     has_fulltext: bool = Field(default=False)
+    alternative_pdf_urls: list[str] = Field(sa_column=Column(JSON), default_factory=list)
+    metadata_sources: list[str] = Field(sa_column=Column(JSON), default_factory=list)
     created_at: datetime = Field(default_factory=_now_utc)
     updated_at: datetime = Field(default_factory=_now_utc)
 
@@ -72,6 +74,56 @@ class SearchLog(SQLModel, table=True):
     source: str = Field(max_length=64)
     query_text: str = Field(max_length=2048)
     result_count: int = Field(default=0)
+    created_at: datetime = Field(default_factory=_now_utc)
+
+
+# ── Paper Cross-References ─────────────────────────────────────────
+
+class PaperCrossReference(SQLModel, table=True):
+    """Links the same paper across different sources for fallback resolution."""
+
+    __tablename__ = "paper_crossrefs"
+
+    id: int = Field(default=None, primary_key=True)
+    paper_id: int = Field(foreign_key="papers.id", ondelete="CASCADE", index=True)
+    source: str = Field(max_length=64)
+    source_id: str = Field(max_length=256)
+    alternative_pdf_url: str | None = Field(default=None, max_length=2048)
+    created_at: datetime = Field(default_factory=_now_utc)
+
+
+# ── Processing Pipeline Runs ──────────────────────────────────────
+
+class ProcessingPipelineRun(SQLModel, table=True):
+    """Tracks post-processing pipeline executions for papers."""
+
+    __tablename__ = "pipeline_runs"
+
+    id: int = Field(default=None, primary_key=True)
+    paper_id: int = Field(foreign_key="papers.id", ondelete="CASCADE", index=True)
+    status: str = Field(default="pending", max_length=32)  # pending, running, completed, failed
+    current_stage: str | None = Field(default=None, max_length=128)
+    error_message: str | None = Field(default=None, max_length=4096)
+    started_at: datetime | None = Field(default=None)
+    completed_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=_now_utc)
+
+
+# ── Download Attempts ─────────────────────────────────────────────
+
+class DownloadAttempt(SQLModel, table=True):
+    """Audit log for each PDF download try."""
+
+    __tablename__ = "download_attempts"
+
+    id: int = Field(default=None, primary_key=True)
+    paper_id: int | None = Field(default=None, foreign_key="papers.id", ondelete="SET NULL", index=True)
+    url: str = Field(max_length=2048)
+    source: str = Field(max_length=64)
+    attempt_number: int = Field(default=1)
+    status: str = Field(default="pending", max_length=32)  # pending, success, failed
+    error_message: str | None = Field(default=None, max_length=2048)
+    file_size: int | None = Field(default=None)
     created_at: datetime = Field(default_factory=_now_utc)
 
 
